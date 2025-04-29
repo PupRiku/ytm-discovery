@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Get Recommendations</title>
+    <style>
+      /* Basic styling */
+      body {
+        font-family: sans-serif;
+      }
+      .track {
+        border: 1px solid #ccc;
+        margin-bottom: 10px;
+        padding: 10px;
+      }
+      .error {
+        color: red;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Get YouTube Music Recommendations</h1>
+
+    <% if (loggedIn) { %>
+    <form action="/recommendations" method="POST">
+      <label for="artist1">Favorite Artist 1:</label><br />
+      <input type="text" id="artist1" name="artists" required /><br /><br />
+
+      <label for="artist2">Favorite Artist 2:</label><br />
+      <input type="text" id="artist2" name="artists" /><br /><br />
+
+      <label for="artist3">Favorite Artist 3:</label><br />
+      <input type="text" id="artist3" name="artists" /><br /><br />
+
+      <button type="submit">Find Recommendations</button>
+    </form>
+    <br />
+    <a href="/logout">Logout</a>
+    <% } else { %>
+    <p><a href="/auth/google">Login with Google</a> to get recommendations.</p>
+    <% } %>
+
+    <hr />
+
+    <% if (error) { %>
+    <p class="error">Error: <%= error %></p>
+    <% } %> <% if (results && results.length > 0) { %>
+    <h2>Recommended Tracks:</h2>
+    <% results.forEach(track => { %>
+    <div class="track">
+      <strong>Title:</strong> <%= track.title %><br />
+      <strong>Artist/Channel:</strong> <%= track.channelTitle %><br />
+      <strong>Video ID:</strong> <%= track.videoId %> <br />
+      <a
+        href="https://www.youtube.com/watch?v=<%= track.videoId %>"
+        target="_blank"
+        >Watch on YouTube</a
+      >
+
+      <div class="track-controls" style="margin-top: 5px">
+        <button class="play-button" data-video-id="<%= track.videoId %>">
+          Play
+        </button>
+        <button
+          class="like-button"
+          data-video-id="<%= track.videoId %>"
+          style="color: green"
+        >
+          Like
+        </button>
+        <button
+          class="dislike-button"
+          data-video-id="<%= track.videoId %>"
+          style="color: red"
+        >
+          Dislike
+        </button>
+      </div>
+    </div>
+    <% }); %> <% } else if (results) { %>
+    <p>No recommendations found based on your input.</p>
+    <% } %>
+    <div id="player"></div>
+
+    <script>
+      // 2. This code loads the IFrame Player API code asynchronously.
+      var tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      var firstScriptTag = document.getElementsByTagName('script')[0];
+      firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+      // 3. This function creates an <iframe> (and YouTube player)
+      //    after the API code downloads.
+      var player;
+      function onYouTubeIframeAPIReady() {
+        console.log('YouTube IFrame API Ready');
+        player = new YT.Player('player', {
+          height: '300', // Adjust size as needed
+          width: '400',
+          videoId: '', // Initially empty, will be loaded on click
+          playerVars: {
+            playsinline: 1,
+          },
+          events: {
+            // You can add event handlers here if needed later (e.g., 'onReady', 'onStateChange')
+            // 'onReady': onPlayerReady,
+            // 'onStateChange': onPlayerStateChange
+          },
+        });
+      }
+
+      // Example placeholder functions if you add events later
+      // function onPlayerReady(event) {
+      //   console.log("Player Ready");
+      // }
+      // function onPlayerStateChange(event) {
+      //    console.log("Player state changed:", event.data);
+      // }
+
+      // 4. Function to load and play a video (we'll call this from buttons)
+      function playVideo(videoId) {
+        if (player && typeof player.loadVideoById === 'function') {
+          console.log('Loading video:', videoId);
+          player.loadVideoById(videoId); // Autoplays when loaded
+        } else {
+          console.error('Player not ready or loadVideoById function missing.');
+        }
+      }
+
+      // 5. Add event listeners for buttons (see next step)
+      document.addEventListener('DOMContentLoaded', () => {
+        attachButtonListeners();
+      });
+
+      function attachButtonListeners() {
+        // Play buttons
+        document.querySelectorAll('.play-button').forEach((button) => {
+          button.addEventListener('click', function () {
+            const videoId = this.dataset.videoId; // Get video ID stored in data attribute
+            playVideo(videoId);
+          });
+        });
+
+        // Like buttons
+        document.querySelectorAll('.like-button').forEach((button) => {
+          button.addEventListener('click', function () {
+            const videoId = this.dataset.videoId;
+            console.log(`Liked video: ${videoId}`);
+            // Add visual feedback (optional for now)
+            this.style.fontWeight = 'bold';
+            this.style.color = 'green';
+            // Remove bold from sibling dislike button if necessary
+            const dislikeButton =
+              this.closest('.track-controls').querySelector('.dislike-button');
+            if (dislikeButton) {
+              dislikeButton.style.fontWeight = 'normal';
+              dislikeButton.style.color = 'red'; // Or default color
+            }
+          });
+        });
+
+        // Dislike buttons
+        document.querySelectorAll('.dislike-button').forEach((button) => {
+          button.addEventListener('click', function () {
+            const videoId = this.dataset.videoId;
+            console.log(`Disliked video: ${videoId}`);
+            // Add visual feedback (optional for now)
+            this.style.fontWeight = 'bold';
+            this.style.color = 'red';
+            // Remove bold from sibling like button if necessary
+            const likeButton =
+              this.closest('.track-controls').querySelector('.like-button');
+            if (likeButton) {
+              likeButton.style.fontWeight = 'normal';
+              likeButton.style.color = 'green'; // Or default color
+            }
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
